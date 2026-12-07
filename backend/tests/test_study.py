@@ -295,8 +295,8 @@ class TestQuizEndpoints:
         quiz = gen_response.json()
         quiz_id = quiz["id"]
         
-        # Use wrong answers (all 0)
-        wrong_answers = [0, 0, 0]
+        # Submit guaranteed wrong answers regardless of which index is correct
+        wrong_answers = [(q["answer"] + 1) % len(q["options"]) for q in quiz["questions"]]
         
         response = await client.post(
             f"/api/quiz/{quiz_id}/attempt",

@@ -36,8 +36,12 @@ async def get_current_user_optional(
     if not payload:
         return None
     
-    user_id: int = payload.get("sub")
-    if not user_id:
+    sub = payload.get("sub")
+    if sub is None:
+        return None
+    try:
+        user_id = int(sub)
+    except (TypeError, ValueError):
         return None
     
     result = await db.execute(select(User).where(User.id == user_id))

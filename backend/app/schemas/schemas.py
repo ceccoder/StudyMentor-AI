@@ -217,7 +217,7 @@ class QuizResponse(QuizBase):
 
 
 class QuizAttemptBase(BaseModel):
-    quiz_id: int
+    quiz_id: Optional[int] = None
     answers: list[int]
     time_taken_seconds: int = Field(ge=0, default=0)
 

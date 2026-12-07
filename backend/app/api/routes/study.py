@@ -379,7 +379,7 @@ async def get_today_plan(
     
     if not plan:
         # Auto-generate if none exists
-        return await generate_plan(today, db, current_user)
+        plan = await generate_plan(target_date=today, db=db, current_user=current_user)
     
     # Get blocks
     result = await db.execute(

@@ -102,6 +102,7 @@ async def generate_quiz(
         return quiz
     else:
         # Return transient quiz for guests
+        now = datetime.utcnow()
         return {
             "id": 1,
             "subject": subject,
@@ -110,7 +111,8 @@ async def generate_quiz(
             "questions": ai_result["quiz"]["questions"],
             "generated_by_ai": True,
             "source_material": None,
-            "created_at": datetime.utcnow()
+            "created_at": now,
+            "updated_at": now
         }
 
 
