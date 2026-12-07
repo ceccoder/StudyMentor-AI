@@ -1,242 +1,188 @@
-# StudyMentor AI - Production-Ready Study Assistant
+# StudyMentor AI
 
-A full-stack AI-powered study assistant with personalized planning, quizzes, progress tracking, and real-time chat.
+A full-stack AI-powered study planner and tutoring platform built with **FastAPI**, **Async SQLAlchemy**, **Alembic**, and **Groq / OpenAI** LLM integration. It generates personalized daily study plans, topic explanations, adaptive quizzes, and real-time mentor chat, with automatic offline fallback when running without an API key or active backend.
 
-## Architecture
+---
 
-```
-StudyMentor AI/
-├── backend/                 # FastAPI Backend
-│   ├── app/
-│   │   ├── api/routes/      # API endpoints (auth, study, quiz, ai, ws)
-│   │   ├── core/            # Config, security, dependencies
-│   │   ├── db/              # Database session & models
-│   │   ├── models/          # SQLAlchemy models
-│   │   ├── schemas/         # Pydantic schemas
-│   │   ├── services/        # AI service (Groq & OpenAI)
-│   │   └── main.py          # FastAPI app entry point (serves API & frontend)
-│   ├── alembic/             # Database migrations
-│   ├── tests/               # Pytest test suite
-│   ├── requirements.txt     # Python dependencies
-│   ├── Dockerfile           # Container configuration
-│   └── .env.example         # Environment template
-├── index.html               # Landing page
-├── planning.html            # Study profile setup & Auth modal
-├── dashboard.html           # Main dashboard & AI chat
-├── style.css                # Styling & responsive design
-├── script.js                # Frontend logic & API integration
-├── docker-compose.yml       # Multi-container orchestration
-├── render.yaml              # Render.com deployment blueprint
-└── README.md
-```
+## Problem Statement
+
+Students preparing across multiple subjects (Grades 9–12 and Engineering curricula) often struggle to turn syllabus requirements and weak areas into a structured daily schedule, track mastery over time, and get immediate practice quizzes tailored to their current level.
+
+## Solution
+
+StudyMentor AI combines a structured backend data model (study profiles, per-subject mastery, study plan blocks, quiz attempts, and streaks) with a resilient LLM service (`backend/app/services/ai_service.py`) that:
+
+- Uses **Groq** (`llama-3.3-70b-versatile` with automatic fallback to `llama-3.1-8b-instant`) as the primary fast/free-tier provider via the OpenAI-compatible SDK.
+- Optionally supports **OpenAI** (`gpt-4o-mini`) when `OPENAI_API_KEY` is configured.
+- Gracefully degrades to an **offline pedagogy fallback** (plus frontend `localStorage` hybrid mode) when no LLM API key is set.
+
+---
 
 ## Features
 
-### Backend (FastAPI)
-- **Authentication**: JWT-based auth with httpOnly cookies
-- **Study Profiles**: Class (9-12), streams (Science, Commerce, Arts, General, **Engineering**), subjects, weak areas, study hours
-- **AI-Generated Plans**: Personalized daily study plans via OpenAI GPT-4o-mini
-- **Progress Tracking**: Per-subject mastery, completed topics, weak areas
-- **Quiz System**: AI-generated quizzes with multiple difficulties (easy/medium/hard) and explanations
-- **AI Content Generation**: Explanations, practice sprints, real-time chat via WebSocket
-- **Streak Tracking**: Daily login streaks with longest streak record
-- **Database**: PostgreSQL with async SQLAlchemy + Alembic migrations
-- **Testing**: Comprehensive pytest suite with async support
+- **Authentication:** JWT-based registration, login, token refresh, and logout (`/api/auth/*`) with `httpOnly` cookie support.
+- **Study Profiles & Curriculum Support:** Covers Classes 9–12 and streams including Science, Commerce, Arts, General, and **Engineering** (22 engineering subjects).
+- **AI Study Planner:** Generates daily time-blocked study plans weighted toward weak subjects (`/api/plan/generate`).
+- **AI Quizzes & Explanations:** Multi-difficulty (`easy`, `medium`, `hard`) quiz generation with attempt history, topic explanations, and practice sprints.
+- **Real-Time AI Mentor Chat:** WebSocket endpoint (`WS /api/ws/chat`) and REST chat endpoint (`/api/ai/chat`).
+- **Progress & Streak Tracking:** Per-subject mastery percentages, weak-subject alerts, and daily study streaks.
+- **Database Migrations & CI:** Async SQLAlchemy with Alembic migrations (`backend/alembic/`), Docker Compose setup, Render blueprint (`render.yaml`), and GitHub Actions CI.
 
-### Frontend (Vanilla JS)
-- **Landing Page**: Hero, features, navigation
-- **Planning Page**: Dynamic stream-based subject selection (updates subjects when stream changes), multi-step onboarding with validation
-- **Dashboard**: Three-tab layout (Plan, Study, Progress)
-- **Interactive Study**: Topic cards, AI-generated explanations, AI-generated practice sprints, AI-generated quizzes with "Generate New Quiz" button
-- **Progress Visualization**: Bars, stats, weak subject alerts
-- **Dark Mode**: Persisted theme preference
-- **Hybrid Mode**: Works with backend API when available, falls back to localStorage offline mode
-- **Engineering Stream**: 22 engineering subjects including Mathematics 1/2, Engineering Physics/Chemistry, Programming (C/Python), Data Structures, Thermodynamics, Control Systems, Digital Electronics, etc.
+---
 
-## Quick Start
+## Technology Stack
 
-### Prerequisites
-- Python 3.12+
-- PostgreSQL 16+ (or use Docker)
-- **API Key (Groq recommended - free tier available at https://console.groq.com/keys)**
+| Layer | Technologies |
+|---|---|
+| **Backend** | Python 3.11+, FastAPI, Async SQLAlchemy, Alembic, Pydantic, PyJWT, WebSockets, Pytest |
+| **AI Providers** | Groq API (`llama-3.3-70b-versatile` / `llama-3.1-8b-instant`), OpenAI API (`gpt-4o-mini`), offline fallback |
+| **Database** | PostgreSQL (`asyncpg`) in production; SQLite (`aiosqlite`) for testing/local |
+| **Frontend** | HTML5, CSS3, Vanilla JavaScript (served by FastAPI or static host) |
+| **DevOps & CI** | Docker, Docker Compose, Render (`render.yaml`), GitHub Actions, pre-commit |
 
-### Option 1: Docker (Recommended)
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI["Frontend (index.html, planning.html, dashboard.html, script.js)"] -->|REST & WebSocket| API["FastAPI Backend (backend/app/main.py)"]
+    API --> Auth["JWT Auth & Dependencies"]
+    API --> DB["Async SQLAlchemy + Alembic (PostgreSQL)"]
+    API --> AI["AIService (backend/app/services/ai_service.py)"]
+    AI -->|Primary| Groq["Groq API (llama-3.3-70b-versatile -> llama-3.1-8b-instant)"]
+    AI -->|Optional| OpenAI["OpenAI API (gpt-4o-mini)"]
+    AI -->|Fallback| Offline["Offline Pedagogy Fallback"]
+```
+
+---
+
+## Project Structure
+
+```text
+StudyMentor-AI/
+├── .github/workflows/ci.yml          # Automated backend CI workflow
+├── backend/
+│   ├── alembic/                      # Database migration scripts
+│   ├── app/
+│   │   ├── api/routes/               # auth, study, quiz, ai, websocket routers
+│   │   ├── core/                     # config, security, dependencies
+│   │   ├── db/session.py             # Async SQLAlchemy session setup
+│   │   ├── models/models.py          # ORM models
+│   │   ├── schemas/schemas.py        # Pydantic schemas
+│   │   ├── services/ai_service.py    # Groq / OpenAI / offline LLM orchestration
+│   │   └── main.py                   # FastAPI entrypoint (API + static frontend)
+│   ├── tests/
+│   │   ├── conftest.py
+│   │   ├── test_auth.py
+│   │   └── test_study.py
+│   ├── .env.example
+│   ├── Dockerfile
+│   ├── alembic.ini
+│   ├── pyproject.toml
+│   └── requirements.txt
+├── index.html                        # Landing page
+├── planning.html                     # Study profile onboarding & auth modal
+├── dashboard.html                    # Main dashboard & AI chat
+├── style.css
+├── script.js
+├── docker-compose.yml
+├── Makefile
+├── render.yaml                       # Render.com deployment blueprint
+├── LICENSE
+└── README.md
+```
+
+---
+
+## Installation
+
+### Option 1: Docker Compose
 
 ```bash
-# Clone and navigate
+git clone https://github.com/ceccoder/StudyMentor-AI.git
 cd StudyMentor-AI
-
-# Copy environment template
 cp backend/.env.example backend/.env
-
-# Add your GROQ_API_KEY (free from https://console.groq.com/keys) or OPENAI_API_KEY to backend/.env
-
-# Start all services
-docker-compose up -d
-
-# Application and API docs available at http://localhost:8000
-# API docs at http://localhost:8000/docs
+# Add GROQ_API_KEY (or OPENAI_API_KEY) and a secure SECRET_KEY to backend/.env
+docker compose up -d
 ```
+
+Application and Swagger API docs will be available at `http://localhost:8000` and `http://localhost:8000/docs`.
 
 ### Option 2: Local Development
 
 ```bash
-cd StudyMentor AI/backend
-
-# Create virtual environment
+cd StudyMentor-AI/backend
 python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-
-# Install dependencies
+# Windows: .\venv\Scripts\activate
+# Linux/macOS: source venv/bin/activate
 pip install -r requirements.txt
-
-# Set up environment (already includes working Groq API key)
 cp .env.example .env
-# Optionally add your own OPENAI_API_KEY for GPT models
-
-# Run migrations
 alembic upgrade head
-
-# Start server
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-### Frontend
+---
 
-The backend automatically serves the frontend at `http://localhost:8000/`. Alternatively, you can open `index.html` directly in your browser or run any static file server:
-```bash
-python -m http.server 5500
-# Visit http://localhost:5500
-```
+## Configuration
 
-## API Documentation
+Copy `backend/.env.example` to `backend/.env` and configure:
 
-### Authentication
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/register` | Register new user |
-| POST | `/api/auth/login` | Login user |
-| POST | `/api/auth/logout` | Logout user |
-| GET | `/api/auth/me` | Get current user |
-| POST | `/api/auth/refresh` | Refresh access token |
+| Variable | Required | Description |
+|---|---|---|
+| `DATABASE_URL` | Yes | PostgreSQL async connection string (`postgresql+asyncpg://...`) |
+| `SECRET_KEY` | Yes | JWT signing secret (32+ random characters) |
+| `GROQ_API_KEY` | Recommended | Free-tier Groq API key (`llama-3.3-70b-versatile`) |
+| `OPENAI_API_KEY` | Optional | OpenAI API key (`gpt-4o-mini`) if using OpenAI instead of Groq |
+| `ENVIRONMENT` | No | `development` or `production` |
+| `DEBUG` | No | `true` or `false` |
+| `CORS_ORIGINS` | No | JSON list of allowed CORS origins |
 
-### Study Profile
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/profile` | Create study profile |
-| GET | `/api/profile` | Get study profile |
-| PUT | `/api/profile` | Update study profile |
-| DELETE | `/api/profile` | Delete study profile |
+---
 
-### Progress
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/progress` | Get all subject progress |
-| GET | `/api/progress/{subject}` | Get specific subject progress |
-| PUT | `/api/progress/{subject}` | Update subject progress |
+## Usage & API Overview
 
-### Study Plans
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/plan/generate` | Generate AI study plan |
-| GET | `/api/plan/today` | Get today's plan |
-| GET | `/api/plan/{date}` | Get plan for date |
-| PUT | `/api/plan/blocks/{id}/complete` | Complete plan block |
+- **Auth:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/refresh`, `POST /api/auth/logout`
+- **Profile & Progress:** `POST/GET/PUT/DELETE /api/profile`, `GET/PUT /api/progress/{subject}`
+- **Plans & Quizzes:** `POST /api/plan/generate`, `GET /api/plan/today`, `POST /api/quiz/generate`, `POST /api/quiz/{id}/attempt`
+- **WebSocket Chat:** `WS /api/ws/chat?token=<access_token>`
 
-### Quizzes
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/quiz/generate` | Generate AI quiz |
-| GET | `/api/quiz` | List quizzes |
-| GET | `/api/quiz/{id}` | Get quiz details |
-| POST | `/api/quiz/{id}/attempt` | Attempt quiz |
-| GET | `/api/quiz/attempts/history` | Get attempt history |
-| GET | `/api/quiz/subjects/available` | Get available subjects |
-
-### WebSocket
-```
-WS /api/ws/chat?token=<access_token>
-```
-
-Message types:
-- `chat` - Regular chat with streaming response
-- `generate_plan` - Generate study plan
-- `generate_quiz` - Generate quiz
-- `generate_explanation` - Generate topic explanation
-- `generate_practice` - Generate practice sprint
-
-## Database Schema
-
-Key tables:
-- `users` - Authentication and profile info
-- `study_profiles` - Study preferences and subjects
-- `subject_progress` - Per-subject mastery tracking
-- `study_plans` - Daily AI-generated plans
-- `study_plan_blocks` - Individual study blocks
-- `quizzes` - AI-generated quizzes
-- `quiz_attempts` - User quiz attempts with scores
-- `user_streaks` - Login streak tracking
-- `ai_content_generations` - AI usage logging
-
-## Environment Variables
-
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `DATABASE_URL` | PostgreSQL connection string | Yes |
-| `SECRET_KEY` | JWT signing key (32+ chars) | Yes |
-| `OPENAI_API_KEY` | OpenAI API key | Yes |
-| `DEBUG` | Enable debug mode | No (default: false) |
-| `ENVIRONMENT` | `development` or `production` | No |
-| `CORS_ORIGINS` | Allowed CORS origins | No |
-
-## Testing
+### Running Tests
 
 ```bash
 cd backend
-pytest tests/ -v --cov=app --cov-report=term-missing
+python -m pytest tests/ -v
 ```
 
-## Production Deployment
+---
 
-1. **Set production environment variables**:
-   ```bash
-   ENVIRONMENT=production
-   DEBUG=false
-   SECRET_KEY=<secure-random-32-char-string>
-   DATABASE_URL=postgresql+asyncpg://user:pass@host:5432/db
-   ```
+## Deployment
 
-2. **Run migrations**:
-   ```bash
-   alembic upgrade head
-   ```
+A Render.com blueprint is provided in `render.yaml`, defining the FastAPI backend (`studymentor-api`), managed PostgreSQL database (`studymentor-db`), and static frontend service (`studymentor-frontend`).
 
-3. **Use production WSGI server**:
-   ```bash
-   uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
-   ```
+---
 
-4. **Configure reverse proxy** (nginx) with SSL
+## Current Project Status
 
-5. **Set up monitoring** (Prometheus/Grafana, Sentry)
+- **Implemented:** Full FastAPI backend with JWT auth, Alembic migrations, Groq/OpenAI/offline AI service, WebSocket chat, vanilla JS frontend, Docker Compose setup, and GitHub Actions CI.
+- **Deployment:** Configured via `render.yaml` (requires setting `GROQ_API_KEY` in the Render dashboard for live LLM responses).
 
-## Frontend-Backend Integration
+---
 
-The application features full hybrid frontend-backend integration:
-1. **Authentication**: JWT token generation and storage via `/api/auth/register` and `/api/auth/login`, with httpOnly cookie fallback.
-2. **Profile & Progress**: Automatic profile synchronization with `/api/profile` and mastery tracking via `/api/progress`.
-3. **AI Generation**: Personalized study plan generation (`/api/plan/generate`), dynamic quizzes (`/api/quiz/generate`), topic explanations (`/api/ai/explanation`), and practice sprints (`/api/ai/practice`).
-4. **Interactive Chat**: Built-in AI mentor chat drawer communicating directly with `/api/ai/chat`.
-5. **Offline Resiliency**: Transparent fallback to `localStorage` when running offline or without an active backend.
+## Future Improvements
+
+- Migrate the vanilla HTML/CSS/JS frontend into a dedicated `frontend/` module with a component framework once Render static paths are updated.
+- Add end-to-end tests covering WebSocket chat streaming and quiz scoring.
+- Add dashboard screenshots and a live hosted demo link.
+
+---
 
 ## Contributing
 
-1. Fork the repository
-2. Create feature branch
-3. Write tests for new features
-4. Ensure all tests pass
-5. Submit pull request
+Fork the repository, create a feature branch, add tests for new functionality, ensure `pytest` passes in `backend/`, and open a pull request.
+
+---
 
 ## License
 
-MIT License - see LICENSE file for details.
+This project is licensed under the [MIT License](LICENSE).
